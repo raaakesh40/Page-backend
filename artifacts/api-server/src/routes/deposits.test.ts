@@ -28,11 +28,13 @@ let fullUserId = "";
 let noEmailUserId = "";
 let noMobileUserId = "";
 let unverifiedUserId = "";
+let noTermsUserId = "";
 
 let fullCookie = "";
 let noEmailCookie = "";
 let noMobileCookie = "";
 let unverifiedCookie = "";
+let noTermsCookie = "";
 
 const FULL_USER_NAME = "Deposit Tester";
 const FULL_USER_EMAIL = `${prefix}full@test.example`;
@@ -52,6 +54,7 @@ beforeAll(async () => {
       email: FULL_USER_EMAIL,
       mobileNumber: `+9198765${prefix.slice(-5)}0`,
       mobileVerificationStatus: "verified",
+      termsAcceptedAt: new Date(),
     })
     .returning({ id: usersTable.id });
   fullUserId = fullUser!.id;
@@ -105,6 +108,23 @@ beforeAll(async () => {
     .returning({ id: usersTable.id });
   unverifiedUserId = unverifiedUser!.id;
 
+  // 5. No-terms user — mobile verified + email present, but termsAcceptedAt absent
+  //    → TERMS_NOT_ACCEPTED
+  const [noTermsUser] = await db
+    .insert(usersTable)
+    .values({
+      username: `${prefix}-noterms`,
+      name: "NoTerms User",
+      age: 25,
+      passwordHash: pwHash,
+      passwordAlgo: PASSWORD_ALGO,
+      email: `${prefix}noterms@test.example`,
+      mobileNumber: `+9198765${prefix.slice(-5)}3`,
+      mobileVerificationStatus: "verified",
+    })
+    .returning({ id: usersTable.id });
+  noTermsUserId = noTermsUser!.id;
+
   // Create sessions and extract cookies
   const sessionFor = async (userId: string): Promise<string> => {
     const { token, expiresAt } = await createSession(userId);
@@ -116,10 +136,11 @@ beforeAll(async () => {
   noEmailCookie = await sessionFor(noEmailUserId);
   noMobileCookie = await sessionFor(noMobileUserId);
   unverifiedCookie = await sessionFor(unverifiedUserId);
+  noTermsCookie = await sessionFor(noTermsUserId);
 });
 
 afterAll(async () => {
-  const ids = [fullUserId, noEmailUserId, noMobileUserId, unverifiedUserId].filter(Boolean);
+  const ids = [fullUserId, noEmailUserId, noMobileUserId, unverifiedUserId, noTermsUserId].filter(Boolean);
   if (ids.length > 0) {
     // Remove deposits first (FK ON DELETE RESTRICT).
     await db.delete(depositsTable).where(inArray(depositsTable.userId, ids));
@@ -169,6 +190,17 @@ describe("POST /api/deposits/initiate", () => {
 
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("EMAIL_REQUIRED");
+    expect(typeof res.body.message).toBe("string");
+  });
+
+  it("returns 400 TERMS_NOT_ACCEPTED when the user has not accepted Terms & Conditions", async () => {
+    const res = await request(app)
+      .post("/api/deposits/initiate")
+      .set("Cookie", noTermsCookie)
+      .send({ amount: 500 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("TERMS_NOT_ACCEPTED");
     expect(typeof res.body.message).toBe("string");
   });
 

@@ -363,6 +363,156 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /users/me/mobile:
+    post:
+      operationId: submitMobileNumber
+      tags: [users]
+      summary: Submit mobile number for verification
+      description: >
+        Records the user's Indian mobile number in E.164 format and transitions
+        mobileVerificationStatus from not_started to pending. Idempotent if the
+        same number is resubmitted while status is pending. Returns an error if
+        the number is already verified or belongs to another account.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitMobileNumberInput"
+      responses:
+        "200":
+          description: Mobile number recorded, verification pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error or invalid format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Mobile number already taken by another account or already verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /users/me/mobile/verify:
+    post:
+      operationId: verifyMobileNumber
+      tags: [users]
+      summary: Verify mobile number using a phone authentication token
+      description: >
+        Verifies the user's mobile number by validating a phone authentication
+        token. Currently uses a stub implementation; will use Firebase Admin SDK
+        after deployment. On success, sets mobileVerificationStatus to verified
+        and records mobileVerifiedAt. The phone number extracted from the token
+        must match the number previously submitted via POST /users/me/mobile.
+        Idempotent if the number is already verified.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyMobileNumberInput"
+      responses:
+        "200":
+          description: Mobile number verified (or was already verified)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Token invalid, phone number mismatch, or mobile not in pending state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /users/me/email:
+    patch:
+      operationId: updateEmail
+      tags: [users]
+      summary: Set or update email address
+      description: >
+        Stores the user's email address, normalized to lowercase. Idempotent if
+        the identical address is submitted again. Allows correcting a typo before
+        the first deposit. Returns an error if the address is already registered
+        to another account.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmailInput"
+      responses:
+        "200":
+          description: Email address saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error or invalid format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email address already registered to another account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /users/me/terms:
+    post:
+      operationId: acceptTerms
+      tags: [users]
+      summary: Accept Terms & Conditions
+      description: >
+        Records the timestamp at which the user accepted the Terms & Conditions.
+        Idempotent — subsequent calls return 200 without overwriting the original
+        acceptance timestamp. Required before a deposit or withdrawal can be
+        initiated.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Terms accepted (or were already accepted)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     sessionCookie:
@@ -381,7 +531,7 @@ components:
     User:
       type: object
       description: A user account, excluding all credential/session material.
-      required: [id, username, name, age, accountStatus, createdAt]
+      required: [id, username, name, age, accountStatus, createdAt, mobileVerificationStatus]
       properties:
         id:
           type: string
@@ -406,6 +556,22 @@ components:
         createdAt:
           type: string
           format: date-time
+        mobileNumber:
+          type: string
+          nullable: true
+          description: >
+            The user's registered mobile number in E.164 format (+91XXXXXXXXXX).
+            Null until submitted. Required and verified before a deposit or
+            withdrawal can be initiated.
+        mobileVerificationStatus:
+          $ref: "#/components/schemas/MobileVerificationStatus"
+        termsAcceptedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Timestamp when the user accepted the Terms & Conditions. Null until
+            accepted. Required before a deposit or withdrawal can be initiated.
     SignupInput:
       type: object
       required: [name, username, age, password]
@@ -698,3 +864,44 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Deposit"
+    MobileVerificationStatus:
+      type: string
+      enum: [not_started, pending, verified]
+      description: >
+        Lifecycle state of a user's mobile number verification.
+        not_started — mobile number has not been submitted.
+        pending     — mobile number submitted, awaiting verification.
+        verified    — mobile number has been verified.
+    SubmitMobileNumberInput:
+      type: object
+      required: [mobileNumber]
+      properties:
+        mobileNumber:
+          type: string
+          pattern: "^\\+91[6-9]\\d{9}$"
+          description: >
+            Indian mobile number in E.164 format. Must start with +91 followed
+            by a 10-digit number beginning with 6, 7, 8, or 9
+            (e.g. +919876543210).
+    VerifyMobileNumberInput:
+      type: object
+      required: [firebaseIdToken]
+      properties:
+        firebaseIdToken:
+          type: string
+          minLength: 1
+          description: >
+            Phone authentication token returned by the client-side SDK after the
+            user completes phone verification. The server validates this token
+            using verifyPhoneToken() (Firebase Admin SDK after deployment; stub
+            in pre-Firebase builds) to extract and confirm the phone number.
+    UpdateEmailInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          description: >
+            The user's email address. Stored in lowercase. Must be unique across
+            all accounts. Required before a deposit can be initiated.

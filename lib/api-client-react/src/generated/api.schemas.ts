@@ -19,6 +19,18 @@ export const UserAccountStatus = {
 } as const;
 
 /**
+ * Lifecycle state of a user's mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.
+ */
+export type MobileVerificationStatus = typeof MobileVerificationStatus[keyof typeof MobileVerificationStatus];
+
+
+export const MobileVerificationStatus = {
+  not_started: 'not_started',
+  pending: 'pending',
+  verified: 'verified',
+} as const;
+
+/**
  * A user account, excluding all credential/session material.
  */
 export interface User {
@@ -30,6 +42,11 @@ export interface User {
   email?: string | null;
   accountStatus: UserAccountStatus;
   createdAt: string;
+  /** The user's registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated. */
+  mobileNumber?: string | null;
+  mobileVerificationStatus: MobileVerificationStatus;
+  /** Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated. */
+  termsAcceptedAt?: string | null;
 }
 
 export interface SignupInput {
@@ -222,6 +239,27 @@ export interface DepositInitiateResult {
 
 export interface GetDepositHistoryResult {
   deposits: Deposit[];
+}
+
+export interface SubmitMobileNumberInput {
+  /**
+     * Indian mobile number in E.164 format. Must start with +91 followed by a 10-digit number beginning with 6, 7, 8, or 9 (e.g. +919876543210).
+     * @pattern ^\+91[6-9]\d{9}$
+     */
+  mobileNumber: string;
+}
+
+export interface VerifyMobileNumberInput {
+  /**
+     * Phone authentication token returned by the client-side SDK after the user completes phone verification. The server validates this token using verifyPhoneToken() (Firebase Admin SDK after deployment; stub in pre-Firebase builds) to extract and confirm the phone number.
+     * @minLength 1
+     */
+  firebaseIdToken: string;
+}
+
+export interface UpdateEmailInput {
+  /** The user's email address. Stored in lowercase. Must be unique across all accounts. Required before a deposit can be initiated. */
+  email: string;
 }
 
 export type GetWalletTransactionsParams = {

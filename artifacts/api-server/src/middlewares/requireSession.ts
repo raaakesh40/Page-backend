@@ -18,6 +18,7 @@ export interface AuthenticatedUser {
   mobileNumber: string | null;
   mobileVerificationStatus: "not_started" | "pending" | "verified";
   accountStatus: "active" | "suspended" | "deactivated";
+  termsAcceptedAt: Date | null;
   createdAt: Date;
 }
 
@@ -66,6 +67,7 @@ export async function requireSession(req: Request, res: Response, next: NextFunc
     mobileNumber: user.mobileNumber ?? null,
     mobileVerificationStatus: user.mobileVerificationStatus,
     accountStatus: user.accountStatus,
+    termsAcceptedAt: user.termsAcceptedAt ?? null,
     createdAt: user.createdAt,
   };
 

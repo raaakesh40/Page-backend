@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MobileVerificationStatus } from './mobileVerificationStatus';
 import type { UserAccountStatus } from './userAccountStatus';
 
 /**
@@ -19,4 +20,9 @@ export interface User {
   email?: string | null;
   accountStatus: UserAccountStatus;
   createdAt: Date;
+  /** The user's registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated. */
+  mobileNumber?: string | null;
+  mobileVerificationStatus: MobileVerificationStatus;
+  /** Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated. */
+  termsAcceptedAt?: Date | null;
 }

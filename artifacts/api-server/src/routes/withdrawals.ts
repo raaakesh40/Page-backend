@@ -213,6 +213,15 @@ router.post(
       return;
     }
 
+    // Terms & Conditions must have been accepted.
+    if (!user.termsAcceptedAt) {
+      res.status(400).json({
+        code: "TERMS_NOT_ACCEPTED",
+        message: "You must accept the Terms & Conditions before initiating a withdrawal.",
+      });
+      return;
+    }
+
     const parsed = InitiateWithdrawalBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ message: parsed.error.message });

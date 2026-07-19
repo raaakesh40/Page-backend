@@ -18,6 +18,9 @@ function toUserResponse(user: User) {
     email: user.email ?? null,
     accountStatus: user.accountStatus,
     createdAt: user.createdAt,
+    mobileNumber: user.mobileNumber ?? null,
+    mobileVerificationStatus: user.mobileVerificationStatus,
+    termsAcceptedAt: user.termsAcceptedAt ?? null,
   };
 }
 

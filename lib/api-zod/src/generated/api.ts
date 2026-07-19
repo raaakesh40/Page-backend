@@ -50,7 +50,10 @@ export const SignupResponse = zod.object({
   "age": zod.number(),
   "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
   "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
 }).describe('A user account, excluding all credential\/session material.')
 
 
@@ -74,7 +77,10 @@ export const LoginResponse = zod.object({
   "age": zod.number(),
   "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
   "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
 }).describe('A user account, excluding all credential\/session material.')
 
 
@@ -95,7 +101,10 @@ export const GetCurrentUserResponse = zod.object({
   "age": zod.number(),
   "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
   "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
 }).describe('A user account, excluding all credential\/session material.')
 
 
@@ -268,5 +277,95 @@ export const ConvertWinningToPlayResponse = zod.object({
   "available": zod.number().describe('Freely spendable coins (balance minus reserved).\n')
 }).describe('Balance snapshot for a single coin type. `available` is the freely spendable amount; `reserved` is locked by active holds (pending withdrawals, tournament entries, admin\/fraud holds). available = balance − reserved.\n')
 }).describe('A user\'s current coin balances. 1 coin = ₹1. Play Coins are spent on entry fees and funded by deposits; Winning Coins are earned from matches\/tournaments and are the only balance that can be withdrawn. Each coin type exposes `balance` (total settled), `reserved` (locked by active holds), and `available` (freely spendable).\n')
+
+
+/**
+ * Records the user's Indian mobile number in E.164 format and transitions mobileVerificationStatus from not_started to pending. Idempotent if the same number is resubmitted while status is pending. Returns an error if the number is already verified or belongs to another account.
+ * @summary Submit mobile number for verification
+ */
+export const submitMobileNumberBodyMobileNumberRegExp = new RegExp('^\\+91[6-9]\\d{9}$');
+
+
+export const SubmitMobileNumberBody = zod.object({
+  "mobileNumber": zod.string().regex(submitMobileNumberBodyMobileNumberRegExp).describe('Indian mobile number in E.164 format. Must start with +91 followed by a 10-digit number beginning with 6, 7, 8, or 9 (e.g. +919876543210).\n')
+})
+
+export const SubmitMobileNumberResponse = zod.object({
+  "id": zod.string().uuid(),
+  "username": zod.string(),
+  "name": zod.string(),
+  "age": zod.number(),
+  "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
+  "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
+}).describe('A user account, excluding all credential\/session material.')
+
+
+/**
+ * Verifies the user's mobile number by validating a phone authentication token. Currently uses a stub implementation; will use Firebase Admin SDK after deployment. On success, sets mobileVerificationStatus to verified and records mobileVerifiedAt. The phone number extracted from the token must match the number previously submitted via POST /users/me/mobile. Idempotent if the number is already verified.
+ * @summary Verify mobile number using a phone authentication token
+ */
+
+
+
+export const VerifyMobileNumberBody = zod.object({
+  "firebaseIdToken": zod.string().min(1).describe('Phone authentication token returned by the client-side SDK after the user completes phone verification. The server validates this token using verifyPhoneToken() (Firebase Admin SDK after deployment; stub in pre-Firebase builds) to extract and confirm the phone number.\n')
+})
+
+export const VerifyMobileNumberResponse = zod.object({
+  "id": zod.string().uuid(),
+  "username": zod.string(),
+  "name": zod.string(),
+  "age": zod.number(),
+  "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
+  "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
+}).describe('A user account, excluding all credential\/session material.')
+
+
+/**
+ * Stores the user's email address, normalized to lowercase. Idempotent if the identical address is submitted again. Allows correcting a typo before the first deposit. Returns an error if the address is already registered to another account.
+ * @summary Set or update email address
+ */
+export const UpdateEmailBody = zod.object({
+  "email": zod.string().email().describe('The user\'s email address. Stored in lowercase. Must be unique across all accounts. Required before a deposit can be initiated.\n')
+})
+
+export const UpdateEmailResponse = zod.object({
+  "id": zod.string().uuid(),
+  "username": zod.string(),
+  "name": zod.string(),
+  "age": zod.number(),
+  "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
+  "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
+}).describe('A user account, excluding all credential\/session material.')
+
+
+/**
+ * Records the timestamp at which the user accepted the Terms & Conditions. Idempotent — subsequent calls return 200 without overwriting the original acceptance timestamp. Required before a deposit or withdrawal can be initiated.
+ * @summary Accept Terms & Conditions
+ */
+export const AcceptTermsResponse = zod.object({
+  "id": zod.string().uuid(),
+  "username": zod.string(),
+  "name": zod.string(),
+  "age": zod.number(),
+  "email": zod.string().email().nullish().describe('Collected during the user\'s first deposit flow, not at signup. Null until the user provides it. Required before a deposit can be initiated.\n'),
+  "accountStatus": zod.enum(['active', 'suspended', 'deactivated']),
+  "createdAt": zod.coerce.date(),
+  "mobileNumber": zod.string().nullish().describe('The user\'s registered mobile number in E.164 format (+91XXXXXXXXXX). Null until submitted. Required and verified before a deposit or withdrawal can be initiated.\n'),
+  "mobileVerificationStatus": zod.enum(['not_started', 'pending', 'verified']).describe('Lifecycle state of a user\'s mobile number verification. not_started — mobile number has not been submitted. pending     — mobile number submitted, awaiting verification. verified    — mobile number has been verified.\n'),
+  "termsAcceptedAt": zod.coerce.date().nullish().describe('Timestamp when the user accepted the Terms & Conditions. Null until accepted. Required before a deposit or withdrawal can be initiated.\n')
+}).describe('A user account, excluding all credential\/session material.')
 
 

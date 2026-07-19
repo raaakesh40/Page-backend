@@ -40,7 +40,16 @@ router.post("/deposits/initiate", requireSession, async (req, res): Promise<void
     return;
   }
 
-  // 5. Amount must be one of the fixed deposit packages.
+  // 5. Terms & Conditions must have been accepted.
+  if (!user.termsAcceptedAt) {
+    res.status(400).json({
+      code: "TERMS_NOT_ACCEPTED",
+      message: "You must accept the Terms & Conditions before initiating a deposit.",
+    });
+    return;
+  }
+
+  // 6. Amount must be one of the fixed deposit packages.
   //    InitiateDepositBody has a single field (`amount`) validated as a union
   //    of literals, so any safeParse failure is an invalid amount.
   const parsed = InitiateDepositBody.safeParse(req.body);

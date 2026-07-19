@@ -98,6 +98,7 @@ let userId = "";
 let userId2 = "";     // second user — for ownership enforcement tests
 let sessionToken = "";
 let sessionToken2 = "";
+let noTermsSessionToken = "";
 let winningAccountId = "";
 let walletAccountIds: string[] = [];
 let bankAccountId = "";
@@ -135,6 +136,7 @@ beforeAll(async () => {
       email: `${prefix}u1@test.example`,
       mobileNumber: nextMobile(),
       mobileVerificationStatus: "verified",
+      termsAcceptedAt: new Date(),
     })
     .returning({ id: usersTable.id });
   userId = u1!.id;
@@ -188,6 +190,26 @@ beforeAll(async () => {
   const s2 = await createSession(userId2);
   sessionToken2 = s2.token;
 
+  // ── noTermsUser — verified mobile + email, but NO termsAcceptedAt ──
+  // Used only for the TERMS_NOT_ACCEPTED gate test on POST /withdrawals.
+  const [uNoTerms] = await db
+    .insert(usersTable)
+    .values({
+      username: `${prefix}-noterms`,
+      name: "NoTerms User",
+      age: 25,
+      passwordHash: pwHash,
+      passwordAlgo: PASSWORD_ALGO,
+      email: `${prefix}noterms@test.example`,
+      mobileNumber: nextMobile(),
+      mobileVerificationStatus: "verified",
+    })
+    .returning({ id: usersTable.id });
+  const noTermsUserId = uNoTerms!.id;
+  allUserIds.push(noTermsUserId);
+  const sNoTerms = await createSession(noTermsUserId);
+  noTermsSessionToken = sNoTerms.token;
+
   // ── userCancelId — owns wCancel ──
   const [uCancel] = await db
     .insert(usersTable)
@@ -200,6 +222,7 @@ beforeAll(async () => {
       email: `${prefix}cancel@test.example`,
       mobileNumber: nextMobile(),
       mobileVerificationStatus: "verified",
+      termsAcceptedAt: new Date(),
     })
     .returning({ id: usersTable.id });
   const userCancelId = uCancel!.id;
@@ -471,6 +494,18 @@ describe("POST /api/withdrawals", () => {
 
     await db.delete(userSessionsTable).where(eq(userSessionsTable.userId, unverifiedUser!.id));
     await db.delete(usersTable).where(eq(usersTable.id, unverifiedUser!.id));
+  });
+
+  it("returns 400 TERMS_NOT_ACCEPTED when the user has not accepted Terms & Conditions", async () => {
+    const res = await request
+      .agent(app)
+      .set("Cookie", `${SESSION_COOKIE_NAME}=${noTermsSessionToken}`)
+      .post("/api/withdrawals")
+      .send({ amount: 100, bankAccountId, idempotencyKey: `${prefix}:noterms` });
+
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe("TERMS_NOT_ACCEPTED");
+    expect(typeof res.body.message).toBe("string");
   });
 
   it("returns 400 for amount below minimum", async () => {

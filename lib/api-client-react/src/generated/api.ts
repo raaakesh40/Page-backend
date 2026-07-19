@@ -32,7 +32,10 @@ import type {
   HealthStatus,
   LoginInput,
   SignupInput,
+  SubmitMobileNumberInput,
+  UpdateEmailInput,
   User,
+  VerifyMobileNumberInput,
   WalletBalance
 } from './api.schemas';
 
@@ -902,5 +905,293 @@ export const useConvertWinningToPlay = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getConvertWinningToPlayMutationOptions(options));
+    }
+
+export const getSubmitMobileNumberUrl = () => {
+
+
+
+
+  return `/api/users/me/mobile`
+}
+
+/**
+ * Records the user's Indian mobile number in E.164 format and transitions mobileVerificationStatus from not_started to pending. Idempotent if the same number is resubmitted while status is pending. Returns an error if the number is already verified or belongs to another account.
+ * @summary Submit mobile number for verification
+ */
+export const submitMobileNumber = async (submitMobileNumberInput: SubmitMobileNumberInput, options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getSubmitMobileNumberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(submitMobileNumberInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitMobileNumberMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMobileNumber>>, TError,{data: BodyType<SubmitMobileNumberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitMobileNumber>>, TError,{data: BodyType<SubmitMobileNumberInput>}, TContext> => {
+
+const mutationKey = ['submitMobileNumber'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMobileNumber>>, {data: BodyType<SubmitMobileNumberInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitMobileNumber(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMobileNumberMutationResult = NonNullable<Awaited<ReturnType<typeof submitMobileNumber>>>
+    export type SubmitMobileNumberMutationBody = BodyType<SubmitMobileNumberInput>
+    export type SubmitMobileNumberMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Submit mobile number for verification
+ */
+export const useSubmitMobileNumber = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMobileNumber>>, TError,{data: BodyType<SubmitMobileNumberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitMobileNumber>>,
+        TError,
+        {data: BodyType<SubmitMobileNumberInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitMobileNumberMutationOptions(options));
+    }
+
+export const getVerifyMobileNumberUrl = () => {
+
+
+
+
+  return `/api/users/me/mobile/verify`
+}
+
+/**
+ * Verifies the user's mobile number by validating a phone authentication token. Currently uses a stub implementation; will use Firebase Admin SDK after deployment. On success, sets mobileVerificationStatus to verified and records mobileVerifiedAt. The phone number extracted from the token must match the number previously submitted via POST /users/me/mobile. Idempotent if the number is already verified.
+ * @summary Verify mobile number using a phone authentication token
+ */
+export const verifyMobileNumber = async (verifyMobileNumberInput: VerifyMobileNumberInput, options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getVerifyMobileNumberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(verifyMobileNumberInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyMobileNumberMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMobileNumber>>, TError,{data: BodyType<VerifyMobileNumberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyMobileNumber>>, TError,{data: BodyType<VerifyMobileNumberInput>}, TContext> => {
+
+const mutationKey = ['verifyMobileNumber'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyMobileNumber>>, {data: BodyType<VerifyMobileNumberInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyMobileNumber(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyMobileNumberMutationResult = NonNullable<Awaited<ReturnType<typeof verifyMobileNumber>>>
+    export type VerifyMobileNumberMutationBody = BodyType<VerifyMobileNumberInput>
+    export type VerifyMobileNumberMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Verify mobile number using a phone authentication token
+ */
+export const useVerifyMobileNumber = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMobileNumber>>, TError,{data: BodyType<VerifyMobileNumberInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof verifyMobileNumber>>,
+        TError,
+        {data: BodyType<VerifyMobileNumberInput>},
+        TContext
+      > => {
+      return useMutation(getVerifyMobileNumberMutationOptions(options));
+    }
+
+export const getUpdateEmailUrl = () => {
+
+
+
+
+  return `/api/users/me/email`
+}
+
+/**
+ * Stores the user's email address, normalized to lowercase. Idempotent if the identical address is submitted again. Allows correcting a typo before the first deposit. Returns an error if the address is already registered to another account.
+ * @summary Set or update email address
+ */
+export const updateEmail = async (updateEmailInput: UpdateEmailInput, options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getUpdateEmailUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateEmailInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateEmailMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEmail>>, TError,{data: BodyType<UpdateEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateEmail>>, TError,{data: BodyType<UpdateEmailInput>}, TContext> => {
+
+const mutationKey = ['updateEmail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateEmail>>, {data: BodyType<UpdateEmailInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateEmail(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateEmailMutationResult = NonNullable<Awaited<ReturnType<typeof updateEmail>>>
+    export type UpdateEmailMutationBody = BodyType<UpdateEmailInput>
+    export type UpdateEmailMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Set or update email address
+ */
+export const useUpdateEmail = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEmail>>, TError,{data: BodyType<UpdateEmailInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateEmail>>,
+        TError,
+        {data: BodyType<UpdateEmailInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateEmailMutationOptions(options));
+    }
+
+export const getAcceptTermsUrl = () => {
+
+
+
+
+  return `/api/users/me/terms`
+}
+
+/**
+ * Records the timestamp at which the user accepted the Terms & Conditions. Idempotent — subsequent calls return 200 without overwriting the original acceptance timestamp. Required before a deposit or withdrawal can be initiated.
+ * @summary Accept Terms & Conditions
+ */
+export const acceptTerms = async ( options?: RequestInit): Promise<User> => {
+
+  return customFetch<User>(getAcceptTermsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAcceptTermsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptTerms>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof acceptTerms>>, TError,void, TContext> => {
+
+const mutationKey = ['acceptTerms'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof acceptTerms>>, void> = () => {
+
+
+          return  acceptTerms(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AcceptTermsMutationResult = NonNullable<Awaited<ReturnType<typeof acceptTerms>>>
+
+    export type AcceptTermsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Accept Terms & Conditions
+ */
+export const useAcceptTerms = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof acceptTerms>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof acceptTerms>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAcceptTermsMutationOptions(options));
     }
 
