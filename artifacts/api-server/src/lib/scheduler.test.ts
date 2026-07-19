@@ -1,13 +1,13 @@
 /**
- * Tests for the withdrawal background job scheduler.
+ * Tests for the background job scheduler.
  *
  * Uses vitest fake timers so the tests run synchronously without real delays,
  * and a MockPayoutProvider so no real HTTP calls are made.
  *
  * The tests exercise createScheduler() directly (bypassing the NODE_ENV guard
  * in startScheduler) to verify:
- *   - The scheduler calls submission and reconciliation jobs on their intervals.
- *   - stop() clears the timers (no further jobs run after stop).
+ *   - The scheduler calls each job on its configured interval.
+ *   - stop() clears all timers (no further jobs run after stop).
  *   - startScheduler() returns null in the test environment.
  *   - Interval values are configurable via options.
  */
@@ -31,9 +31,14 @@ vi.mock("./health", () => ({
   runWithdrawalHealthChecks: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("./deposit-reconciliation", () => ({
+  reconcilePendingDeposits: vi.fn().mockResolvedValue(undefined),
+}));
+
 import { submitPendingWithdrawals } from "./withdrawal-submission";
 import { reconcileProcessingWithdrawals } from "./withdrawal-reconciliation";
 import { runWithdrawalHealthChecks } from "./health";
+import { reconcilePendingDeposits } from "./deposit-reconciliation";
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -120,18 +125,22 @@ describe("createScheduler", () => {
       submissionIntervalMs: 1_000,
       reconciliationIntervalMs: 1_000,
       healthCheckIntervalMs: 1_000,
+      depositReconciliationIntervalMs: 1_000,
     });
 
     await vi.advanceTimersByTimeAsync(1_000);
-    const callsAfterFirst = (submitPendingWithdrawals as ReturnType<typeof vi.fn>).mock.calls.length;
-    expect(callsAfterFirst).toBeGreaterThan(0);
+    const withdrawalSubmissionCalls = (submitPendingWithdrawals as ReturnType<typeof vi.fn>).mock.calls.length;
+    const depositReconciliationCalls = (reconcilePendingDeposits as ReturnType<typeof vi.fn>).mock.calls.length;
+    expect(withdrawalSubmissionCalls).toBeGreaterThan(0);
+    expect(depositReconciliationCalls).toBeGreaterThan(0);
 
     scheduler.stop();
 
-    // Advance further — no new calls should be made.
+    // Advance further — no new calls should be made for any timer.
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(submitPendingWithdrawals).toHaveBeenCalledTimes(callsAfterFirst);
-    expect(reconcileProcessingWithdrawals).toHaveBeenCalledTimes(callsAfterFirst);
+    expect(submitPendingWithdrawals).toHaveBeenCalledTimes(withdrawalSubmissionCalls);
+    expect(reconcileProcessingWithdrawals).toHaveBeenCalledTimes(withdrawalSubmissionCalls);
+    expect(reconcilePendingDeposits).toHaveBeenCalledTimes(depositReconciliationCalls);
   });
 
   it("continues processing after a job throws an error", async () => {
